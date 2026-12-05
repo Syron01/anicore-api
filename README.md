@@ -1,108 +1,25 @@
+```
+       _______________
+      /               \
+     |-----|-----|-----|
+     |     |     |     |
+     |     |     |     |
+     |     |     |     |
+     |     |     |     |
+     |     |     |     |
+     |     |     |     |
+     |-----|     |-----|
+          |     |
+          |     |
+```
+
 # AniCore API
 
-**TR** | [EN below](#english)
+Free, open-source, multilingual anime and manga metadata API. No API keys,
+no paid tier. You host it, you own it.
 
-Ücretsiz, açık kaynak, çok dilli anime & manga metadata API'si. API key yok, ücretli katman yok — **kendin host edersin, kural senin.**
-
-## ⚡ Power Mode: tüm veri, saniyeler içinde, sıfır limit
-
-```bash
-curl -X POST localhost:4000/v1/sync/anime   # tüm AniList anime DB'sini (~21k) yerel SQLite'a aynala
-```
-
-Bir kez çalıştır, sonra her şey değişir:
-
-- **Sıfır rate limit** — arama, top, sezon ve detay sorguları artık yerel aynadan servis edilir; `X-Served-By: mirror` başlığıyla. Milyonlarca istek atabilirsin, kimse durdurmaz.
-- **Milisaniye hız** — FTS5 tam metin indeksli arama ~4 ms'de yanıt verir (Japonca/İbranice/Çince başlıklarda bile). `gzip` + ETag dahili.
-- **Bulk**: `GET /v1/anime/bulk?ids=1,2,3...` tek istekte 500 kayıt.
-- **Resumable senkron**: yarıda kesersen yeniden başlat, kaldığı sayfadan devam eder. `GET /v1/sync/status` ile ilerleme.
-
-Jikan'dan farklı olarak AniCore hiçbir yerden veri kazımaz (scrape) ve hiçbir telifli içeriği depolamaz. [AniList](https://anilist.co) ve [Kitsu](https://kitsu.app) gibi açık topluluk API'lerini toplar, tek ve zengin bir şemada birleştirir.
-
-## Neden Jikan'dan iyi?
-
-| | Jikan | AniCore |
-|---|---|---|
-| Veri kaynağı | Sadece MAL (scrape) | AniList + Kitsu (resmi açık API'ler) |
-| Çok dilli başlık | Sınırlı | romaji / english / native + dil tercihli `preferred` alanı |
-| Kategorizasyon | Temel | genre + ağırlıklı tag'ler + studio + source + external links |
-| Cross-provider ID | Yok | AniList ↔ MyAnimeList ↔ Kitsu tek yanıtta |
-| Rate limit | Sıkı, bazen ödeme ister | Kendi sunucunda: provider başına akıllı kuyruk + backoff + önbellek |
-| Fiyat | — | 0₺. `npm start` |
-
-## Hızlı başlangıç
-
-```bash
-npm install
-npm start
-# http://localhost:3000/docs
-```
-
-## Endpoint'ler
-
-```
-POST /v1/sync/anime | /v1/sync/manga    # tüm veritabanını yerel aynaya indir (resumable)
-GET  /v1/sync/status                    # ayna ilerlemesi
-
-GET /v1/anime/search?q=frieren          # arama (mirror: FTS5, ms-hızında)
-GET /v1/anime/:id                       # detay (mirror-first)
-GET /v1/anime/bulk?ids=1,2,3            # tek istekte 500 kayıt
-GET /v1/anime/top?by=score|popularity
-GET /v1/anime/trending                  # trendler (canlı, daima güncel)
-GET /v1/anime/season/2024/fall          # sezon (winter|spring|summer|fall)
-GET /v1/anime/:id/characters            # kadro + roller
-GET /v1/anime/:id/relations             # franchise grafiği (devam, spin-off)
-GET /v1/anime/:id/recommendations       # "bunu beğendiyseniz"
-GET /v1/manga/search?q=berserk
-GET /v1/manga/top | /v1/manga/:id
-GET /v1/character/:id
-GET /v1/kitsu/anime/:id                 # doğrudan Kitsu id ile
-GET /health                             # sağlık + önbellek + ayna istatistikleri
-```
-
-Örnek yanıt (kırpılmış):
-
-```json
-{
-  "type": "ANIME",
-  "id": { "anilist": 154587, "myanimelist": 52991, "kitsu": "46474" },
-  "title": {
-    "romaji": "Sousou no Frieren",
-    "english": "Frieren: Beyond Journey's End",
-    "native": "葬送のフリーレン",
-    "userPreferred": "Sousou no Frieren"
-  },
-  "genres": ["Adventure", "Drama", "Fantasy"],
-  "tags": [{ "name": "Elf", "rank": 86 }],
-  "scores": { "average": 91, "popularity": 524000 },
-  "studios": [{ "id": 112, "name": "Madhouse" }],
-  "providers": ["anilist", "kitsu"]
-}
-```
-
-Her yanıt `X-Data-Providers` ve `X-Attribution` başlıkları taşır — veri nereden geldiyse orada yazar.
-
-## Telif konusunu nasıl aşıyoruz?
-
-Kısaca: **AniCore hiçbir telifli içeriği depolamaz, üretmez ve dağıtmaz.** Ayrıntılar için [docs/COPYRIGHT-SAFE.md](docs/COPYRIGHT-SAFE.md) dosyasına bakın. Özet:
-
-1. **Sıfır veritabanı** — veriler canlı olarak açık topluluk API'lerinden alınır; kalıcı depo yok.
-2. **Yalnızca olgusal metadata önbelleklenir** (id, tarih, sayı, URL) ve kısa TTL ile tutulur.
-3. **Görseller host edilmez** — sağlayıcının kendi CDN'ine işaret eder.
-4. **Her yanıtta kaynak ataması** (`providers` alanı + `X-Attribution` başlığı).
-5. Kod **MIT lisanslı**; veriler ilgili sağlayıcılara (AniList, Kitsu ve orijinal hak sahiplerine) aittir.
-
-## Lisans
-
-MIT — kod için. Veriler: AniList / Kitsu kullanım koşullarına ve orijinal içerik sahiplerine tabidir.
-
----
-
-# English
-
-Free, open-source, multilingual anime & manga metadata API. No API keys, no paid tier, no rate-limit anxiety — **you host it, you own it.**
-
-Unlike Jikan, AniCore scrapes nothing and stores zero copyrighted content. It live-aggregates open community APIs ([AniList](https://anilist.co), [Kitsu](https://kitsu.app)) into one rich, normalized schema.
+Unlike Jikan, AniCore scrapes nothing and stores no copyrighted content. It
+aggregates open community APIs (AniList, Kitsu) into one normalized schema.
 
 ## Quick start
 
@@ -111,41 +28,79 @@ npm install
 npm start        # http://localhost:3000/docs
 ```
 
-Requires Node.js ≥ 18. Zero external services needed; only dependency is `express`.
+Requires Node.js >= 18. Only dependency is `express`.
 
-## Why not just use Jikan?
+## Why not Jikan
 
-Jikan proxies MyAnimeList by scraping, has tight shared rate limits, single-provider data and limited multilingual titles. AniCore aggregates two open APIs with per-provider rate-limit handling (semaphore + Retry-After backoff), cross-provider ID resolution (AniList ↔ MAL ↔ Kitsu), weighted tag/genre categorization and multilingual titles — all self-hosted, all free.
+Jikan proxies MyAnimeList by scraping, has tight shared rate limits, single
+provider data and limited multilingual titles. AniCore aggregates two open
+APIs with per-provider rate-limit handling (semaphore + Retry-After backoff),
+cross-provider ID resolution (AniList, MAL, Kitsu) and multilingual titles.
 
-## Architecture
+## Power mode: local mirror
 
-```
-src/
-  config.js            env + provider settings
-  server.js            express app, CORS, docs, error handling
-  index.js             entrypoint
-  lib/
-    cache.js           LRU + TTL in-memory cache (factual metadata only)
-    rate-limit.js      semaphore + fetch retry/backoff honoring Retry-After
-  providers/
-    anilist.js         AniList GraphQL (primary: rich categorization, MAL ids)
-    kitsu.js           Kitsu JSON:API (enrichment: multilingual titles, ids)
-  core/
-    normalize.js       unified provider-agnostic schema
-    aggregate.js       cross-provider matching + merge
-  routes/index.js      all v1 endpoints
+```bash
+curl -X POST localhost:4000/v1/sync/anime   # mirror the full AniList anime DB (~21k) to local SQLite
 ```
 
-## Rate limiting (yours, not ours)
+Run once, then:
 
-- Per-provider concurrency semaphores (`ANILIST_CONCURRENCY`, `KITSU_CONCURRENCY`)
-- Automatic retry with exponential backoff, honoring upstream `Retry-After`
-- TTL-cached responses so repeated traffic never re-hits providers
+- Zero rate limit. Search, top, season and detail queries are served from
+  the local mirror (`X-Served-By: mirror` header).
+- Millisecond speed. FTS5 full-text search answers in ~4 ms, including
+  Japanese, Hebrew and Chinese titles. gzip and ETag are built in.
+- Bulk endpoint: `GET /v1/anime/bulk?ids=1,2,3...` returns 500 records per
+  request.
+- Resumable sync. Restarting picks up where it stopped. Check progress with
+  `GET /v1/sync/status`.
+
+## Endpoints
+
+```
+POST /v1/sync/anime | /v1/sync/manga    # mirror the full database locally (resumable)
+GET  /v1/sync/status                    # mirror progress
+GET /v1/anime/search?q=frieren          # search (mirror: FTS5, ms-speed)
+GET /v1/anime/:id                       # detail (mirror-first)
+GET /v1/anime/bulk?ids=1,2,3            # 500 records per request
+GET /v1/anime/top?by=score|popularity
+GET /v1/anime/trending                  # live trends, always current
+GET /v1/anime/season/2024/fall          # winter|spring|summer|fall
+GET /v1/anime/:id/characters            # cast + roles
+GET /v1/anime/:id/relations             # franchise graph (sequels, spin-offs)
+GET /v1/anime/:id/recommendations       # "if you liked this"
+GET /v1/manga/search?q=berserk
+GET /v1/manga/top | /v1/manga/:id
+GET /v1/character/:id
+GET /v1/kitsu/anime/:id                 # direct Kitsu id lookup
+GET /health                             # health + cache + mirror stats
+```
+
+Every response carries `X-Data-Providers` and `X-Attribution` headers showing
+where the data came from. Responses include cross-provider IDs (AniList,
+MAL, Kitsu), multilingual titles (romaji, english, native), genres, weighted
+tags, scores, studios and provider attribution.
+
+## Rate limiting
+
+- Per-provider concurrency semaphores (`ANILIST_CONCURRENCY`,
+  `KITSU_CONCURRENCY`).
+- Automatic retry with exponential backoff, honoring upstream `Retry-After`.
+- TTL-cached responses so repeated traffic never re-hits providers.
 
 ## Copyright safety
 
-AniCore stores, generates and distributes no copyrighted content. It caches only short-lived factual metadata, hotlinks images from the providers' own CDNs, and attributes every response via the `providers` field and `X-Attribution` header. Code is MIT. See [docs/COPYRIGHT-SAFE.md](docs/COPYRIGHT-SAFE.md).
+AniCore stores, generates and distributes no copyrighted content. It caches
+only short-lived factual metadata, hotlinks images from the providers' own
+CDNs and attributes every response via the `providers` field and the
+`X-Attribution` header. See `docs/COPYRIGHT-SAFE.md` for details.
+
+## Limitations
+
+- Live mode depends on AniList and Kitsu uptime and their rate limits.
+- Images are not hosted; clients must load them from provider CDNs.
+- Data belongs to AniList, Kitsu and the original rights holders.
 
 ## License
 
-MIT for the code. Data belongs to AniList, Kitsu and the original rights holders.
+MIT for the code. Data belongs to AniList, Kitsu and the original rights
+holders.
